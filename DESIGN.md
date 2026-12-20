@@ -1,0 +1,1 @@
+Operate mode. Use the clarity of an illustrated quick-start insert. Pair a satin shell and two inset thumb keys with a compact native inspector. Use system accent for selection, a separate pressed fill, SF text and symbols, sidebar material and grouped preference forms. Keep timing and profile management one sidebar selection away. No animation is necessary.

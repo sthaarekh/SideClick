@@ -1,0 +1,12 @@
+build/
+xcuserdata/
+.DS_Store
+DerivedData/
+*.xcuserstate
+*.p12
+*.p8
+*.key
+*.mobileprovision
+.env
+.env.*
+Signing.local.xcconfig
