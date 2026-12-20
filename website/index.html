@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SideClick — Mouse button remapping for Mac</title>
+<meta name="description" content="Turn your mouse buttons into Mac shortcuts, gestures and app-specific actions. SideClick runs locally on macOS 13 and later.">
+<link rel="icon" href="icon.png">
+<link rel="stylesheet" href="style.css">
+<script defer src="demo.js"></script>
+</head>
+<body>
+<main>
+<section class="hero" id="top">
+<canvas aria-hidden="true"></canvas>
+<header>
+<a class="brand" href="#top"><img width="44" height="44" src="icon.png" alt="">SideClick</a>
+<nav><a href="#features">Features</a><a href="#faq">FAQ</a><a href="#developer">Developer</a></nav>
+<a class="pill small" href="SideClick.zip" download>Download <svg width="16" height="16" viewBox="0 0 24 24"><path d="M12 3v13m-5-5 5 5 5-5M5 17v3h14v-3"/></svg></a>
+</header>
+<div class="intro">
+<h1>Your mouse. Your rules.</h1>
+<p>Remap mouse buttons, trigger shortcuts, and create<br class="wide"> custom gestures on your Mac.</p>
+<a class="pill" href="SideClick.zip" download>
+<svg width="22" height="23" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="none" d="M17.4.5c.2 2.4-1.9 5.2-4.6 5.1-.3-2.3 2-4.9 4.6-5.1ZM21.6 8c-4.5 2.6-3.5 8 .8 9.5-1.1 3-3.3 6.1-5.3 6-1.5 0-2.3-1-4.3-1s-3 1-4.4 1C5.1 23.4 1.7 16.6 2 12.1c.2-3.5 2.6-6.2 6-6.3 1.7 0 3.5 1.2 4.6 1.2 1.3 0 3-1.3 5-1.2 1.7.1 3.1.8 4 2.2Z"/></svg>
+Download for Mac</a>
+<a class="require" href="#install">macOS 13+ &nbsp;·&nbsp; Free preview &nbsp;ⓘ</a>
+</div>
+<div class="demo" role="group" aria-label="Try changing the mouse button assignments">
+<img class="mouse" src="mouse.svg" alt="White mouse with two side buttons and a scroll wheel">
+<svg class="wires" viewBox="0 0 800 360" aria-hidden="true">
+<path d="M228 72H260L299 122H306M228 225H261L295 175H306M400 82H480L529 131H572"/>
+<path class="mobile-lines" d="M220 -54V60L306 122M220 407V245L306 175M400 82H492L555 145V234"/>
+<circle cx="306" cy="122" r="6"/><circle cx="306" cy="175" r="6"/><circle cx="400" cy="82" r="6"/>
+</svg>
+<label class="mapping first"><select aria-label="Front side button"></select></label>
+<label class="mapping second"><select aria-label="Rear side button"></select></label>
+<label class="mapping third"><select aria-label="Scroll wheel click"></select></label>
+</div>
+</section>
+<section class="content" id="features">
+<h2>One button, four gestures.</h2>
+<p>Click to go back or double-click to switch desktops. A long press can open Spotlight immediately, while a click and hold waits until you release the button.</p>
+<div class="examples">
+<article><span>⌘</span><h3>Record shortcuts</h3>Save a single key combination or run a sequence of up to 16 shortcuts with one click.</article>
+<article><span>◎</span><h3>Switch profiles</h3>Go back in Safari and undo in your editor with the same button. SideClick follows the active app.</article>
+<article><span>⌂</span><h3>Work offline</h3>Your settings stay on your Mac. SideClick runs in the menu bar without an account or telemetry.</article>
+</div>
+</section>
+<section class="content" id="faq">
+<h2>Questions</h2>
+<details id="install" open><summary>How do I install the preview?</summary><p>The universal ZIP supports Apple silicon and Intel Macs running macOS 13 or later. This preview is ad hoc signed and hasn’t been notarized by Apple. macOS may block it.</p><p>Unzip SideClick, move it to Applications and open it. Grant Accessibility to SideClick Mouse, the helper that handles button presses. Follow setup to identify your thumb buttons.</p></details>
+<details><summary>Will my mouse work?</summary><p>SideClick works with buttons that macOS reports as mouse clicks. Use Detect Buttons in settings to check yours. The primary click always stays available.</p></details>
+<details><summary>Can I pause remapping?</summary><p>Use the menu bar switch, or hold Control, Option, Shift and Command together and click. Turn the switch back on to resume.</p></details>
+<details><summary>Does the demo change my Mac settings?</summary><p>No. The menus above let you try different assignments on this page. Set up your actual mouse in the Mac app.</p></details>
+</section>
+</main>
+<footer id="developer"><img width="64" height="64" src="icon.png" alt=""><p>SideClick for Mac</p>Designed and developed by <a href="https://github.com/sthaarekh">Arekh Shrestha ↗</a></footer>
+<dialog><form method="dialog"><h2>Installing SideClick</h2><div></div><button class="pill">Done</button></form></dialog>
+</body>
+</html>
