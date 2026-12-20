@@ -1,0 +1,25 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+target="$1/Contents/Helpers"
+mkdir -p "$target" build
+files=(SideClick/{Input,Actions,Gestures,Validation,Model,MouseLink}.swift MouseEngine/Main.swift)
+identity="${SIDECLICK_SIGN_IDENTITY:--}"
+stamp=$({ shasum -a 256 "${files[@]}" MouseEngine/Info.plist Scripts/engine; echo "$identity"; } | shasum -a 256 | cut -d' ' -f1)
+cache="build/engines/$stamp"
+bundle="SideClick Mouse.app"
+app="$cache/$bundle"
+if ! codesign --verify --strict --all-architectures "$app" 2>/dev/null; then
+  mkdir -p "$app/Contents/MacOS"
+  cp MouseEngine/Info.plist "$app/Contents/"
+  for arch in arm64 x86_64; do
+    extra=()
+    if [[ $arch == x86_64 ]]; then extra=(-runtime-compatibility-version none); fi
+    swiftc -module-cache-path build/cache -target "$arch-apple-macos13" -O -whole-module-optimization \
+      -warnings-as-errors "${files[@]}" -o "$cache/$arch" ${extra[@]+"${extra[@]}"}
+  done
+  lipo -create "$cache/arm64" "$cache/x86_64" -output "$app/Contents/MacOS/SideClick Mouse"
+  codesign --force --options runtime --sign "$identity" "$app"
+fi
+ditto "$app" "$target/$bundle"
+codesign --verify --strict --all-architectures "$target/$bundle"
