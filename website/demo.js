@@ -25,9 +25,8 @@ document.querySelectorAll('[download]').forEach(a=>a.onclick=()=>dialog.showModa
 document.querySelector('.require').onclick=()=>document.querySelector('#install').open=true
 
 // Seeded ridgelines keep the same landscape when the viewport changes.
-const canvas=document.querySelector('canvas')
-const ctx=canvas.getContext('2d')
-function landscape(){
+function landscape(canvas){
+  const ctx=canvas.getContext('2d')
   let seed=347
   const random=()=> (seed=seed*16807%2147483647)/2147483647
   const w=canvas.clientWidth,h=canvas.clientHeight
@@ -81,4 +80,7 @@ function landscape(){
     }
   })
 }
-new ResizeObserver(landscape).observe(canvas)
+const observer = new ResizeObserver(entries => {
+  for (const entry of entries) landscape(entry.target)
+})
+document.querySelectorAll('.hero canvas, .support canvas').forEach(canvas => observer.observe(canvas))
