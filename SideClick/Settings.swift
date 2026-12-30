@@ -56,12 +56,6 @@ struct SettingsPanel: View {
         c.showing = false
         c.detecting = false
       }
-      .onReceive(NotificationCenter.default.publisher(for: NSWindow.willCloseNotification)) {
-        note in
-        if (note.object as? NSWindow)?.identifier?.rawValue.hasPrefix("settings") == true {
-          c.detecting = false
-        }
-      }
       .alert(
         "SideClick",
         isPresented: Binding(get: { !c.message.isEmpty }, set: { if !$0 { c.message = "" } })
@@ -176,7 +170,7 @@ struct Preferences: View {
       case "General":
         Section {
           Toggle("Launch at login", isOn: Binding(get: { c.launch }, set: c.login))
-          Toggle("Show in Dock", isOn: $c.config.dock)
+          Toggle("Show in Dock while Settings is open", isOn: $c.config.dock)
           Toggle("Enable remapping", isOn: $c.config.enabled)
           Text("Emergency pause · Hold ⌃⌥⇧⌘ and click. Primary click always works.")
             .foregroundStyle(.secondary)
@@ -206,7 +200,7 @@ struct Preferences: View {
             Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 80, height: 80)
             VStack(alignment: .leading) {
               Text("SideClick").font(.title2.bold())
-              Text("Version 1.0 · Build 1").foregroundStyle(.secondary)
+              Text("Version 1.0 · Build 2").foregroundStyle(.secondary)
             }
           }
           Text(

@@ -6,9 +6,6 @@ import SwiftUI
   @main struct SideClickApp: App {
     @NSApplicationDelegateAdaptor(Controller.self) var controller
     var body: some Scene {
-      Window("SideClick", id: "settings") {
-        SettingsPanel().environmentObject(controller)
-      }.defaultSize(width: 860, height: 580)
       MenuBarExtra {
         Tray().environmentObject(controller)
       } label: {
@@ -17,7 +14,7 @@ import SwiftUI
     }
   }
 #endif
-@MainActor final class Controller: NSObject, NSApplicationDelegate, ObservableObject {
+@MainActor final class Controller: NSObject, NSApplicationDelegate, NSWindowDelegate, ObservableObject {
   @Published var message = ""
   @Published var launch = SMAppService.mainApp.status == .enabled
   let devices = Devices()
@@ -123,7 +120,48 @@ import SwiftUI
     link?.send(.reset)
     pressed.removeAll()
   }
-  func setDock() { NSApp.setActivationPolicy(config.dock ? .regular : .accessory) }
+  private(set) var settingsWindow: NSWindow?
+
+  func setDock() {
+    let policy: NSApplication.ActivationPolicy = settingsWindow != nil && config.dock ? .regular : .accessory
+    if NSApp.activationPolicy() != policy { NSApp.setActivationPolicy(policy) }
+  }
+
+  // Finder reopens and login launches must never create a settings window.
+  func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+    false
+  }
+
+  func openSettings() {
+    if settingsWindow == nil {
+      let controller = NSHostingController(rootView: SettingsPanel().environmentObject(self))
+      let window = NSWindow(contentViewController: controller)
+      window.styleMask = [.titled, .closable, .miniaturizable, .resizable]
+      window.title = "SideClick"
+      window.identifier = NSUserInterfaceItemIdentifier("settings")
+      window.isReleasedWhenClosed = false
+      window.isRestorable = false
+      window.delegate = self
+      window.setContentSize(NSSize(width: 860, height: 580))
+      window.contentMinSize = NSSize(width: 800, height: 520)
+      window.center()
+      window.setFrameAutosaveName("SideClickSettings")
+      settingsWindow = window
+    }
+    setDock()
+    NSApp.activate(ignoringOtherApps: true)
+    if settingsWindow?.isMiniaturized == true { settingsWindow?.deminiaturize(nil) }
+    settingsWindow?.makeKeyAndOrderFront(nil)
+    checkAgain()
+  }
+
+  func windowWillClose(_ notification: Notification) {
+    guard let window = notification.object as? NSWindow, window === settingsWindow else { return }
+    settingsWindow = nil
+    showing = false
+    detecting = false
+    setDock()
+  }
   func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
   func applicationWillTerminate(_ notification: Notification) {
     devices.stop()
@@ -172,12 +210,7 @@ import SwiftUI
 }
 struct Tray: View {
   @EnvironmentObject var c: Controller
-  @Environment(\.openWindow) var open
-  func show(_ page: String) {
-    c.page = page
-    open(id: "settings")
-    NSApp.activate(ignoringOtherApps: true)
-  }
+  @LocalState private var trayDetection = false
   var body: some View {
     VStack(alignment: .leading, spacing: 11) {
       HStack {
@@ -188,7 +221,7 @@ struct Tray: View {
       Label(c.device, systemImage: "computermouse").lineLimit(1)
       Text(
         !c.config.setup
-          ? "Setup incomplete"
+          ? "Open Settings to finish setup"
           : !c.ready
             ? c.access.rawValue
             : c.detecting
@@ -197,19 +230,25 @@ struct Tray: View {
                 ? c.config.profiles[c.active]?.name ?? "All Applications" : "Paused"
       ).foregroundStyle(.secondary)
       Divider()
-      Button("Button Mappings…") { show("Button Mappings") }
-      Button(c.detecting ? "Stop Detecting" : "Detect Buttons…") {
+      if c.detecting { Text(c.diagnostic).font(.callout) }
+      Button(c.detecting ? "Stop Detecting" : "Detect Buttons") {
         c.detecting.toggle()
-        show("Mouse")
+        trayDetection = c.detecting
       }.disabled(!c.ready || !c.config.setup)
       Toggle("Launch at login", isOn: Binding(get: { c.launch }, set: c.login))
       Divider()
       HStack {
-        Button("Settings…") { show("Mouse") }.keyboardShortcut(",")
+        Button("Settings…") {
+          trayDetection = false
+          c.openSettings()
+        }.keyboardShortcut(",")
         Spacer()
         Button("Quit SideClick") { NSApp.terminate(nil) }.keyboardShortcut("q")
       }
     }.padding(16).frame(width: 266).onAppear { c.refresh() }
+      .onDisappear {
+        if trayDetection { c.detecting = false; trayDetection = false }
+      }
   }
 }
 @MainActor let trayIcon: NSImage = {
