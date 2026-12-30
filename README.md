@@ -4,9 +4,9 @@ A native macOS 13+ menu bar app for configuring generic mouse buttons. SwiftUI, 
 
 ## Install and run
 
-1. Build with the script below or open SideClick.xcodeproj in Xcode 16 or newer, select SideClick and run on My Mac. The project uses a synchronized source folder and ad hoc signing by default.
-2. For local use, copy build/SideClick.app to Applications before granting permissions or enabling login. Quit any earlier copy. Avoid running another mouse remapper at the same time.
-3. Start SideClick and use Open Settings. In System Settings → Privacy & Security → Accessibility, enable **SideClick Mouse**. Use Show in Finder to reveal the nested helper, then drag it into the Accessibility list. The previous grant for SideClick alone cannot authorize the helper. Return and choose Check Again. If necessary, quit and reopen SideClick. See [Apple’s Accessibility guide](https://support.apple.com/guide/mac-help/allow-accessibility-apps-to-access-your-mac-mh43185/mac).
+1. [Download SideClick.dmg](https://github.com/sthaarekh/SideClick/releases/download/v1.0.0-preview.2/SideClick.dmg). This preview is ad hoc signed and has not been notarized by Apple. macOS may block it. You can also build from source using the instructions below.
+2. Quit any earlier copy. Open the DMG, drag SideClick onto the Applications folder and eject the disk image. Launch SideClick from Applications. It starts in the menu bar, including at login and on first launch.
+3. Click the mouse icon in the menu bar, choose Settings and follow setup. In System Settings → Privacy & Security → Accessibility, enable **SideClick Mouse**. Use Show in Finder to reveal the nested helper, then drag it into the Accessibility list. The previous grant for SideClick alone cannot authorize the helper. Return and choose Check Again. If necessary, quit and reopen SideClick. See [Apple’s Accessibility guide](https://support.apple.com/guide/mac-help/allow-accessibility-apps-to-access-your-mac-mh43185/mac).
 4. Press the rear and front thumb buttons in that order. Choose your actions or leave the buttons unchanged. Finish Setup enables the configured mappings. Setup can also be revisited from General.
 5. Close the window to keep remapping. Use the mouse icon to reopen it or quit. The switch pauses remapping. **Hold Control, Option, Shift and Command together and click to pause immediately.** Release the keys and switch remapping back on when ready.
 
@@ -25,6 +25,7 @@ Scripts/build          # native architecture, local ad hoc signature
 Scripts/test           # standalone checks, no real input posted
 Scripts/render         # offscreen AppKit layout checks under build/
 Scripts/build release  # optimized universal application
+Scripts/dmg            # build/SideClick.dmg and build/SHA256SUMS.txt
 lipo -archs build/SideClick.app/Contents/MacOS/SideClick
 codesign --verify --strict --verbose=2 build/SideClick.app
 ```
@@ -36,7 +37,7 @@ xcodebuild -project SideClick.xcodeproj -scheme SideClick -configuration Release
   -derivedDataPath build/Xcode ONLY_ACTIVE_ARCH=NO build
 ```
 
-The Xcode output is under build/Xcode/Build/Products/Release. Tests run through Scripts/test independently of XCTest. Regenerate the bundled icon with `swift Scripts/Icon.swift`. Scripts/build targets macOS 13 and uses the installed SDK. The Intel compilation omits automatic Swift compatibility archive linking because the local tools ship an ARM-only packs archive. The code uses no parameter packs. Verify on a real Intel Mac before distributing.
+Open SideClick.xcodeproj in Xcode 16 or newer to run on My Mac. The Xcode output is under build/Xcode/Build/Products/Release. Tests run through Scripts/test independently of XCTest. Regenerate the bundled icon with `swift Scripts/Icon.swift`. Scripts/build targets macOS 13 and uses the installed SDK. The Intel compilation omits automatic Swift compatibility archive linking because the local tools ship an ARM-only packs archive. The code uses no parameter packs. Verify on a real Intel Mac before distributing.
 
 ## Configure
 
@@ -45,7 +46,7 @@ The Xcode output is under build/Xcode/Build/Products/Release. Tests run through 
 - **Gestures** sets the long-press and double-click timing. A lone single click fires on down. With competing gestures it waits for release and, if needed, the double-click interval. Double click is measured from first release to second press. Long press fires at the threshold. Click and hold fires once on release after the threshold. Long press takes precedence if both are set. A recognized gesture consumes the click.
 - **Application Profiles** uses bundle IDs. Add an app, then edit its mappings. A globe marks inherited interactions. Use global mapping removes an override. Original masks that interaction. Duplicate To copies explicit overrides to a different app. The editor stays on your choice while the active profile follows the foreground app. Presses keep the mappings captured on down.
 - **Shortcuts** use Record Shortcut, then Save. Escape cancels recording. Clear removes the draft for replacement. Choose Original to remove the saved action. Add Shortcut builds sequences of up to 16 chords, spaced 100 ms apart. Select a named System Shortcut at the top of the picker to assign it immediately. Add System Shortcut to Sequence appends the same action to a draft sequence. Modifier-only input and bare letters are rejected.
-- **General** controls Dock visibility, login, diagnostics and reset. Login uses SMAppService. Approve the login item in System Settings if requested. Reset returns to onboarding and attempts to turn off enabled login registration. System permission grants remain under your control.
+- **General** controls Dock visibility while Settings is open, login, diagnostics and reset. Login uses SMAppService. Approve the login item in System Settings if requested. Reset returns to onboarding and attempts to turn off enabled login registration. System permission grants remain under your control.
 
 ## Local data and limitations
 
@@ -73,7 +74,12 @@ xcrun notarytool submit build/SideClick-submit.zip --keychain-profile SideClick 
 xcrun stapler staple "$APP"
 xcrun stapler validate "$APP"
 spctl --assess --type execute --verbose=4 "$APP"
-ditto -c -k --keepParent "$APP" build/SideClick-macOS.zip
+Scripts/dmg
+xcrun notarytool submit build/SideClick.dmg --keychain-profile SideClick --wait
+# After acceptance
+xcrun stapler staple build/SideClick.dmg
+xcrun stapler validate build/SideClick.dmg
+(cd build && shasum -a 256 SideClick.dmg > SHA256SUMS.txt)
 ```
 
 Distribution requires network access to Apple. Never put credentials in this repository. See [Apple’s notarization workflow](https://developer.apple.com/documentation/security/customizing-the-notarization-workflow). Test the downloaded archive on a clean Mac.

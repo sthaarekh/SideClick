@@ -1,0 +1,20 @@
+#!/bin/bash
+# Build a read-only Finder disk image without altering the signed bundles.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+app="${SIDECLICK_OUTPUT:-build/SideClick.app}"
+codesign --verify --strict --deep --all-architectures "$app"
+mkdir -p build
+temp=$(mktemp -d "$PWD/build/dmg.XXXXXXXX")
+cleanup() {
+  unlink "$temp/source/Applications" 2>/dev/null || true
+  rm -rf "$temp"
+}
+trap cleanup EXIT
+mkdir "$temp/source"
+ditto --noextattr --noqtn "$app" "$temp/source/SideClick.app"
+ln -s /Applications "$temp/source/Applications"
+hdiutil create -volname SideClick -srcfolder "$temp/source" -fs HFS+ -format UDZO -imagekey zlib-level=9 "$temp/SideClick.dmg"
+hdiutil verify "$temp/SideClick.dmg"
+mv "$temp/SideClick.dmg" build/SideClick.dmg
+(cd build && shasum -a 256 SideClick.dmg > SHA256SUMS.txt)

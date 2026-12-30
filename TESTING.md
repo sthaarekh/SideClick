@@ -8,7 +8,7 @@ Scripts/test passed 68 checks and a separate bidirectional helper-link test in t
 
 Record Mac model, OS, mouse, connection type, button numbers and any competing software. Run once on Apple Silicon and once on Intel, including macOS 13. Use throwaway documents for destructive shortcuts.
 
-- [ ] Build and run the shared Xcode scheme. Install in Applications. Verify icon in Finder and Dock. Launch with Accessibility off. Check that no mouse events are consumed.
+- [ ] Build and run the shared Xcode scheme. Install in Applications. Open the DMG, drag the app to Applications and eject. Verify that first launch, login and Finder reopen show only the menu bar icon. Choose Settings to open the window, then close it and repeat. Launch with Accessibility off. Check that no mouse events are consumed.
 - [ ] Follow onboarding. Grant SideClick Mouse access, then rebuild only the UI and verify remapping still works without a new grant. Deny, grant, revoke and regrant Accessibility. Verify recovery on activation or Check Again. Check no Input Monitoring request appears.
 - [ ] Press rear then front thumb buttons, retry with reversed order and test an extra button. Compare the highlighted region to General diagnostics. Confirm an unsupported keyboard-only button does not appear.
 - [ ] Confirm primary click always works. Check context menus, middle-click links, drag selection, scrolling, fast repeats and simultaneous buttons. Change profile or pause between down and up. Check for stuck drags or stray releases.
@@ -44,3 +44,13 @@ Run Scripts/test in Terminal. The test creates Core Graphics key events in memor
 With detection off, open two Spaces and press the thumb buttons in turn, allowing the transition to finish. General → Diagnostics reports whether macOS sent an active Space change notification within 1.5 seconds of the last request. A manual switch during that interval can also trigger the notification.
 
 On the development Mac, the corrected helper had an active mouse event tap after authorization. The user confirmed both physical side buttons switched desktops.
+
+
+## Settings window lifecycle
+
+Run the following from a macOS desktop session to test menu-only startup, Finder reopen handling, reuse of the existing settings window and return to menu-only mode after closing it.
+
+```sh
+swiftc -module-cache-path build/cache -target "$(uname -m)-apple-macos13" -DTESTING -warnings-as-errors SideClick/*.swift Tests/WindowLifecycle.swift -o build/window-check
+build/window-check
+```
