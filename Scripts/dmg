@@ -1,20 +1,18 @@
 #!/bin/bash
-# Build a read-only Finder disk image without altering the signed bundles.
+# Build an icon-view installer with real draggable Finder items.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 app="${SIDECLICK_OUTPUT:-build/SideClick.app}"
 codesign --verify --strict --deep --all-architectures "$app"
-mkdir -p build
-temp=$(mktemp -d "$PWD/build/dmg.XXXXXXXX")
-cleanup() {
-  unlink "$temp/source/Applications" 2>/dev/null || true
-  rm -rf "$temp"
-}
-trap cleanup EXIT
-mkdir "$temp/source"
-ditto --noextattr --noqtn "$app" "$temp/source/SideClick.app"
-ln -s /Applications "$temp/source/Applications"
-hdiutil create -volname SideClick -srcfolder "$temp/source" -fs HFS+ -format UDZO -imagekey zlib-level=9 "$temp/SideClick.dmg"
-hdiutil verify "$temp/SideClick.dmg"
-mv "$temp/SideClick.dmg" build/SideClick.dmg
+if [[ ! -x build/packaging/bin/dmgbuild ]]; then
+  echo "Install the build-only dependencies using the packaging steps in README.md." >&2
+  exit 1
+fi
+mkdir -p build/installer
+swift -module-cache-path build/cache Scripts/Installer.swift build/installer "$app"
+build/packaging/bin/dmgbuild -s Scripts/InstallerLayout.py \
+  -D "app=$app" -D "background=$PWD/build/installer/Slide.png" \
+  SideClick build/installer/SideClick.dmg
+hdiutil verify build/installer/SideClick.dmg
+mv build/installer/SideClick.dmg build/SideClick.dmg
 (cd build && shasum -a 256 SideClick.dmg > SHA256SUMS.txt)

@@ -4,7 +4,7 @@ A native macOS 13+ menu bar app for configuring generic mouse buttons. SwiftUI, 
 
 ## Install and run
 
-1. [Download SideClick.dmg](https://github.com/sthaarekh/SideClick/releases/download/v1.0.0-preview.2/SideClick.dmg). This preview is ad hoc signed and has not been notarized by Apple. macOS may block it. You can also build from source using the instructions below.
+1. [Download SideClick.dmg](https://github.com/sthaarekh/SideClick/releases/download/v1.0.0-preview.3/SideClick.dmg). This preview is ad hoc signed and has not been notarized by Apple. macOS may block it. You can also build from source using the instructions below.
 2. Quit any earlier copy. Open the DMG, drag SideClick onto the Applications folder and eject the disk image. Launch SideClick from Applications. It starts in the menu bar, including at login and on first launch.
 3. Click the mouse icon in the menu bar, choose Settings and follow setup. In System Settings → Privacy & Security → Accessibility, enable **SideClick Mouse**. Use Show in Finder to reveal the nested helper, then drag it into the Accessibility list. The previous grant for SideClick alone cannot authorize the helper. Return and choose Check Again. If necessary, quit and reopen SideClick. See [Apple’s Accessibility guide](https://support.apple.com/guide/mac-help/allow-accessibility-apps-to-access-your-mac-mh43185/mac).
 4. Press the rear and front thumb buttons in that order. Choose your actions or leave the buttons unchanged. Finish Setup enables the configured mappings. Setup can also be revisited from General.
@@ -25,6 +25,9 @@ Scripts/build          # native architecture, local ad hoc signature
 Scripts/test           # standalone checks, no real input posted
 Scripts/render         # offscreen AppKit layout checks under build/
 Scripts/build release  # optimized universal application
+# Packaging only. These dependencies are not shipped in the app.
+python3 -m venv build/packaging
+build/packaging/bin/python -m pip install -r Scripts/packaging.txt
 Scripts/dmg            # build/SideClick.dmg and build/SHA256SUMS.txt
 lipo -archs build/SideClick.app/Contents/MacOS/SideClick
 codesign --verify --strict --verbose=2 build/SideClick.app

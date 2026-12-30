@@ -54,3 +54,7 @@ Run the following from a macOS desktop session to test menu-only startup, Finder
 swiftc -module-cache-path build/cache -target "$(uname -m)-apple-macos13" -DTESTING -warnings-as-errors SideClick/*.swift Tests/WindowLifecycle.swift -o build/window-check
 build/window-check
 ```
+
+## Drag-to-install disk image
+
+Open the DMG in Finder. Confirm that SideClick appears on the left and Applications on the right, centered at either end of the track. The background contains only the heading, instructions, track and chevrons. Verify that Applications links to /Applications and dragging the real app icon copies it there. The image includes 584 × 300 and 1168 × 600 background representations for standard and Retina displays.
