@@ -5,6 +5,14 @@ enum Trigger: String, CaseIterable, Codable {
   case double = "Double click"
   case long = "Long press"
   case hold = "Click and hold"
+
+  static func available(for button: Int) -> [Trigger] {
+    switch button {
+    case 0: return []
+    case 1: return [.double, .long, .hold]
+    default: return allCases
+    }
+  }
 }
 // Keep preset identifiers stable across saved configurations.
 struct WindowShortcut: Identifiable {
@@ -15,6 +23,7 @@ struct WindowShortcut: Identifiable {
   static let all = [
     WindowShortcut(id: "Mission Control", title: "Mission Control", symbol: "rectangle.3.group"),
     WindowShortcut(id: "Application windows", title: "Application Windows", symbol: "macwindow.on.rectangle"),
+    WindowShortcut(id: "Notification Center", title: "Notification Center", symbol: "bell"),
     WindowShortcut(id: "Show desktop", title: "Show Desktop", symbol: "desktopcomputer"),
     WindowShortcut(id: "Previous application", title: "Previous Application", symbol: "square.stack")
   ]
@@ -55,7 +64,7 @@ struct Profile: Codable {
   var rules: Rules = [:]
 }
 struct Config: Codable {
-  var version = 3
+  var version = 4
   var enabled = true
   var setup = false
   var dock = true
@@ -65,7 +74,7 @@ struct Config: Codable {
   func rules(_ id: String, _ b: Int) -> [Trigger: Action] {
     guard b > 0 else { return [:] }
     var result = [Trigger: Action]()
-    for t in Trigger.allCases {
+    for t in Trigger.available(for: b) {
       let key = "\(b)/\(t.rawValue)"
       if let a = profiles[id]?.rules[key] ?? profiles["*"]?.rules[key], a != .native {
         result[t] = a

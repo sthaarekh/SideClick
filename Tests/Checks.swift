@@ -17,6 +17,18 @@ import AppKit
     check(Access.check(trusted: true) { false } == .unavailable, "listener failure")
     check(Access.check(trusted: true) { true } == .active, "permission granted")
     let executor = Executor()
+    var clockPressCount = 0
+    var fallback: [CGEvent] = []
+    executor.openNotificationCenter = { clockPressCount += 1; return true }
+    executor.postNotificationKey = { fallback.append($0) }
+    executor.run(.preset("Notification Center"))
+    check(clockPressCount == 1 && fallback.isEmpty, "clock first, no double toggle")
+    executor.openNotificationCenter = { false }
+    executor.run(.preset("Notification Center"))
+    let nEvents = fallback.filter { $0.getIntegerValueField(.keyboardEventKeycode) == 45 }
+    check(nEvents.map(\.type) == [.keyDown, .keyUp], "paired notification keys")
+    check(nEvents.allSatisfy { $0.flags == .maskSecondaryFn }, "Fn-N fallback")
+    check(Executor.notificationEvents(physical: .maskSecondaryFn).count == 2, "respect held Fn")
     var overviews = [WindowOverview]()
     executor.launchOverview = { overviews.append($0) }
     executor.run(.preset("Mission Control"))
@@ -58,7 +70,7 @@ import AppKit
     old.version = 1
     old.profiles["*"]?.rules = ["4/Move left": .preset("Next window"), "3/Single click": .preset("Mission Control")]
     let migrated = try Store.read(JSONEncoder().encode(old))
-    check(migrated.version == 3 && migrated.profiles["*"]?.rules == ["3/Single click": .preset("Mission Control")], "remove only directional bindings")
+    check(migrated.version == 4 && migrated.profiles["*"]?.rules == ["3/Single click": .preset("Mission Control")], "remove only directional bindings")
     check(Trigger.allCases == [.click, .double, .long, .hold], "supported interactions")
     var c = Config()
     c.setup = true
@@ -77,6 +89,17 @@ import AppKit
       mutate(&bad)
       return (try? Store.read(encoder.encode(bad))) == nil
     }
+    var legacy = c
+    legacy.version = 3
+    legacy.profiles["*"]?.rules["1/Single click"] = .native
+    legacy.profiles["*"]?.rules["1/Double click"] = .preset("Hide application")
+    legacy.profiles["test"]?.rules["1/Single click"] = .disabled
+    legacy.profiles["test"]?.rules["1/Long press"] = .preset("Notification Center")
+    let protected = try Store.read(encoder.encode(legacy))
+    check(protected.profiles.values.allSatisfy { $0.rules["1/Single click"] == nil }, "remove old right clicks")
+    check(protected.rules("test",1) == [.double: .preset("Hide application"), .long: .preset("Notification Center")], "secondary gestures preserved")
+    check(Trigger.available(for: 1) == [.double, .long, .hold], "secondary menu options")
+    check(rejects { $0.profiles["*"]?.rules["1/Single click"] = .disabled }, "protected right-click import")
     check(rejects { $0.version = 20 }, "unknown schema")
     check(rejects { $0.sides = [3, 3] }, "duplicate sides")
     check(rejects { $0.duration = 0 }, "timing bounds")
@@ -131,6 +154,13 @@ import AppKit
       event.setIntegerValueField(.mouseEventButtonNumber, value: b)
       return input.handle(type, event)
     }
+    input.update(protected,"test",false)
+    check(!handle(.rightMouseDown, 1), "native right down with mapped gestures")
+    check(!handle(.rightMouseDragged, 1), "native right drag")
+    check(!handle(.rightMouseUp, 1), "native right release")
+    check(!handle(.otherMouseDown, 1), "nonstandard secondary passes")
+    check(!handle(.otherMouseUp, 1), "nonstandard secondary release")
+    input.update(c,"*",false)
     check(!handle(.leftMouseDown, 0), "left passes")
     check(!handle(.otherMouseDown, 9), "unmapped passes")
     check(handle(.otherMouseDown, 3), "mapped down")

@@ -8,8 +8,9 @@ import SwiftUI
     c.access = .active
     c.config = Config()
     for (name, w, h) in [
-      ("setup", 860, 580), ("light", 860, 580), ("dark", 800, 520), ("profiles", 860, 580),
+      ("setup", 860, 580), ("light", 860, 580), ("dark", 800, 520), ("profiles", 860, 580), ("secondary", 860, 580),
     ] {
+      c.selected = name == "secondary" ? 1 : 3
       c.config.setup = name != "setup"
       c.page = name == "profiles" ? pages[3] : pages[0]
       let size = NSSize(width: w, height: h)

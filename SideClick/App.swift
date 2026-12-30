@@ -42,7 +42,7 @@ import SwiftUI
   }
   func restore(_ b: Int) {
     var rules = config.profiles[editing]?.rules ?? [:]
-    for t in Trigger.allCases { rules["\(b)/\(t.rawValue)"] = editing == "*" ? nil : .native }
+    for t in Trigger.available(for: b) { rules["\(b)/\(t.rawValue)"] = editing == "*" ? nil : .native }
     config.profiles[editing]?.rules = rules
   }
   @Published var page = "Mouse"

@@ -7,7 +7,7 @@ let groups: [(String, [KeySpec])] = [
   (
     "Windows",
     [
-      ("Previous application", 48, cmd),
+      ("Previous application", 48, cmd), ("Notification Center", 45, .maskSecondaryFn),
       ("Application windows", 125, ctrl), ("Mission Control", 126, ctrl),
       ("Show desktop", 103, .maskSecondaryFn), ("Previous desktop", 123, ctrl),
       ("Next desktop", 124, ctrl), ("Minimize", 46, cmd), ("Close window", 13, [cmd, .maskShift]),
@@ -170,6 +170,10 @@ enum WindowOverview: Equatable {
       steps.insert((59, true, physical.union(.maskControl)), at: 0)
       steps.append((59, false, physical))
     }
+    return makeEvents(steps, source: source)
+  }
+
+  private static func makeEvents(_ steps: [(UInt16, Bool, CGEventFlags)], source: CGEventSource) -> [CGEvent] {
     var events: [CGEvent] = []
     for (key, down, flags) in steps {
       guard let event = CGEvent(keyboardEventSource: source, virtualKey: key, keyDown: down)
@@ -180,7 +184,52 @@ enum WindowOverview: Equatable {
     return events
   }
 
+  // Prefer the clock's accessibility action, independent of the keyboard layout.
+  // Menu extras moved between system processes across macOS releases.
+  static func pressClock() -> Bool {
+    for id in ["com.apple.MenuBarAgent", "com.apple.controlcenter", "com.apple.systemuiserver"] {
+      for process in NSRunningApplication.runningApplications(withBundleIdentifier: id) {
+        let app = AXUIElementCreateApplication(process.processIdentifier)
+        AXUIElementSetMessagingTimeout(app, 0.2)
+        var bar: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(app, kAXExtrasMenuBarAttribute as CFString, &bar) == .success,
+              let bar, CFGetTypeID(bar) == AXUIElementGetTypeID() else { continue }
+        var children: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(bar as! AXUIElement, kAXChildrenAttribute as CFString, &children) == .success,
+              let items = children as? [AXUIElement] else { continue }
+        for item in items {
+          var identifier: CFTypeRef?
+          guard AXUIElementCopyAttributeValue(item, kAXIdentifierAttribute as CFString, &identifier) == .success,
+                identifier as? String == "com.apple.menuextra.clock" else { continue }
+          return AXUIElementPerformAction(item, kAXPressAction as CFString) == .success
+        }
+      }
+    }
+    return false
+  }
+
+  var openNotificationCenter: () -> Bool = { Executor.pressClock() }
+  var postNotificationKey: (CGEvent) -> Void = { $0.post(tap: .cghidEventTap) }
+
+  static func notificationEvents(physical: CGEventFlags) -> [CGEvent] {
+    guard let source = spaceSource else { return [] }
+    let fn = CGEventFlags.maskSecondaryFn
+    var keys: [(UInt16, Bool, CGEventFlags)] = [(45, true, fn), (45, false, fn)]
+    if !physical.contains(fn) {
+      keys.insert((63, true, physical.union(fn)), at: 0)
+      keys.append((63, false, physical))
+    }
+    return makeEvents(keys, source: source)
+  }
+
   func send(_ code: UInt16, _ flags: CGEventFlags) {
+    if code == 45 && flags == .maskSecondaryFn {
+      if openNotificationCenter() { return }
+      let events = Self.notificationEvents(physical: CGEventSource.flagsState(.hidSystemState))
+      guard !events.isEmpty else { error("Couldn’t open Notification Center."); return }
+      for event in events { postNotificationKey(event) }
+      return
+    }
     if flags == .maskControl && (code == 123 || code == 124) {
       let events = Self.spaceEvents(code, physical: CGEventSource.flagsState(.hidSystemState))
       guard !events.isEmpty else { error("Couldn’t create the desktop shortcut."); return }

@@ -93,12 +93,14 @@ struct MousePanel: View {
           if c.selected == 0 {
             Text("Primary click always stays available.").foregroundStyle(.secondary)
           } else {
-            ForEach(Trigger.allCases, id: \.self) { t in
+            ForEach(Trigger.available(for: c.selected), id: \.self) { t in
               Mapping(button: c.selected, trigger: t)
             }
             Divider()
             Button("Restore Button") { c.restore(c.selected) }.controlSize(.small)
-            Text("Any assignment takes over the entire button. Unassigned interactions do nothing.")
+            Text(c.selected == 1
+              ? "Right-click always opens the app’s context menu when available. Other gestures also run alongside it."
+              : "Any assignment takes over the entire button. Unassigned interactions do nothing.")
               .font(.caption).foregroundStyle(.secondary)
           }
         }.frame(maxWidth: 420)
@@ -113,8 +115,11 @@ struct AllMappings: View {
       if c.detecting { Text(c.diagnostic) }
       ForEach(c.buttons.filter { $0 > 0 }, id: \.self) { b in
         Section(label(b)) {
+          if b == 1 {
+            Label("Native context menu", systemImage: "lock").foregroundStyle(.secondary)
+          }
           ForEach(
-            Trigger.allCases.filter { $0 == .click || c.config.rules(c.editing, b)[$0] != nil },
+            Trigger.available(for: b).filter { $0 == .click || c.config.rules(c.editing, b)[$0] != nil },
             id: \.self
           ) { Mapping(button: b, trigger: $0) }
           Button("Edit interactions…") {
@@ -200,7 +205,7 @@ struct Preferences: View {
             Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 80, height: 80)
             VStack(alignment: .leading) {
               Text("SideClick").font(.title2.bold())
-              Text("Version 1.0 · Build 2").foregroundStyle(.secondary)
+              Text("Version 1.0 · Build 3").foregroundStyle(.secondary)
             }
           }
           Text(

@@ -29,7 +29,13 @@ enum Store {
       }
       c.version = 3
     }
-    guard c.version == 3, c.profiles["*"] != nil, c.profiles.count <= 256, c.sides.count == 2,
+    if c.version == 3 {
+      for id in c.profiles.keys {
+        c.profiles[id]?.rules.removeValue(forKey: "1/Single click")
+      }
+      c.version = 4
+    }
+    guard c.version == 4, c.profiles["*"] != nil, c.profiles.count <= 256, c.sides.count == 2,
       Set(c.sides).count == 2, c.sides.allSatisfy({ (3...255).contains($0) }),
       (0.2...2).contains(c.duration), (0.15...0.7).contains(c.interval)
     else { throw Invalid.configuration }
@@ -40,7 +46,7 @@ enum Store {
       for (key, action) in profile.rules {
         let parts = key.components(separatedBy: "/")
         guard parts.count == 2, let b = Int(parts[0]), (1...255).contains(b),
-          let t = Trigger(rawValue: parts[1]), key == "\(b)/\(t.rawValue)"
+          let t = Trigger(rawValue: parts[1]), Trigger.available(for: b).contains(t), key == "\(b)/\(t.rawValue)"
         else { throw Invalid.configuration }
         switch action {
         case .keys(let keys):
@@ -72,6 +78,7 @@ extension Chord {
   ]
   static let mask = mods.reduce(UInt(0)) { $0 | $1.0.rawValue }
   var valid: Bool {
+    if code == 45 && flags == CGEventFlags.maskSecondaryFn.rawValue { return name == "Notification Center" }
     if code == 103 && flags == CGEventFlags.maskSecondaryFn.rawValue { return name == "Show Desktop" }
     return code < 128 && !(53...63).contains(code) && flags & ~UInt64(Self.mask) == 0
       && (flags != 0 || Self.function.contains(code) || Self.special[code] != nil) && !name.isEmpty

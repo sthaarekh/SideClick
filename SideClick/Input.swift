@@ -78,7 +78,8 @@ final class Input {
       if let port { CGEvent.tapEnable(tap: port, enable: true) }
       return false
     }
-    let b = Int(event.getIntegerValueField(.mouseEventButtonNumber))
+    let secondary = type == .rightMouseDown || type == .rightMouseUp || type == .rightMouseDragged
+    let b = secondary ? 1 : Int(event.getIntegerValueField(.mouseEventButtonNumber))
     guard (0...255).contains(b) else { return false }
     let down = type == .leftMouseDown || type == .rightMouseDown || type == .otherMouseDown
     let drag = type == .rightMouseDragged || type == .otherMouseDragged
@@ -98,6 +99,7 @@ final class Input {
       let time = Double(event.timestamp) / 1e9
       DispatchQueue.main.async { [weak self] in self?.receive(press, type, time) }
     }
-    return !press.rules.isEmpty
+    // Secondary gestures are observed alongside native menus and right-button drags.
+    return b > 1 && !press.rules.isEmpty
   }
 }
